@@ -5,6 +5,7 @@
   /* ---------- 1. 封面进入 ---------- */
   var cover = document.getElementById('cover');
   var page = document.getElementById('page');
+  var blocks = Array.prototype.slice.call(document.querySelectorAll('.block'));
   document.body.classList.add('locked');
 
   function enter() {
@@ -37,7 +38,6 @@
   }
 
   /* ---------- 2. 滚动入场 ---------- */
-  var blocks = Array.prototype.slice.call(document.querySelectorAll('.block'));
 
   function revealBlocks() {
     if (!('IntersectionObserver' in window)) {
@@ -111,6 +111,52 @@
     });
   }
 
+  /* ---------- 4b. 云服务（回执自动提交） ---------- */
+  var cloud = null;
+  var cloudReady = false;
+
+  (function initCloud() {
+    try {
+      var cfg = window.__CLOUD_CONFIG__;
+      if (!cfg || !window.WorkBuddyCloud || !window.WorkBuddyCloud.createWorkBuddyCloud) return;
+      cloud = window.WorkBuddyCloud.createWorkBuddyCloud({
+        endpoint: cfg.endpoint,
+        oauthRelayBaseUrl: cfg.oauthRelayBaseUrl,
+        publishableKey: cfg.publishableKey
+      });
+      cloudReady = true;
+    } catch (e) {
+      cloudReady = false;
+    }
+  })();
+
+  /**
+   * 提交回执到云数据库。
+   * 返回 Promise<{ok:boolean, msg?:string}>；失败不阻塞"复制文本"兜底。
+   */
+  function submitRsvp(data) {
+    if (!cloudReady || !cloud) {
+      return Promise.resolve({ ok: false, msg: 'offline' });
+    }
+    return cloud.database
+      .from('rsvp')
+      .insert({
+        name: data.name,
+        attend: data.attend,
+        guest_count: data.count,
+        bless: data.bless || null
+      })
+      .then(function (res) {
+        if (res && res.error) {
+          return { ok: false, msg: res.error.message || 'error' };
+        }
+        return { ok: true };
+      })
+      .catch(function (err) {
+        return { ok: false, msg: (err && err.message) || 'network' };
+      });
+  }
+
   /* ---------- 5. 回执提交 ---------- */
   var form = document.getElementById('rsvp');
   var done = document.getElementById('rsvp-done');
@@ -160,35 +206,53 @@
         (bless ? '\n祝福：' + bless : '') +
         '\n—— 李宇程 ＆ 宋倩婷 婚礼';
 
-      form.hidden = true;
-      done.hidden = false;
-      // 滚动到回执区块本身，避免成功后出现大片空白
-      var rsvpBlock = document.querySelector('.block--rsvp');
-      if (rsvpBlock) {
-        rsvpBlock.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      var submitBtn = document.getElementById('rsvp-submit');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '提 交 中…'; }
 
-      // 同时把回执存到本地，便于新人在同一手机查看
-      try {
-        var list = JSON.parse(localStorage.getItem('wedding_rsvp') || '[]');
-        list.push({ name: name, attend: attend, count: count, bless: bless, at: Date.now() });
-        localStorage.setItem('wedding_rsvp', JSON.stringify(list));
-      } catch (err) { /* 隐私模式可能失败 */ }
+      // 先提交到云端，再显示结果（失败也不阻塞，由"复制文本"兜底）
+      submitRsvp({ name: name, attend: attend, count: count, bless: bless }).then(function (r) {
+        form.hidden = true;
+        done.hidden = false;
+
+        var titleEl = done.querySelector('.rsvp__done-title');
+        var textEl = done.querySelector('.rsvp__done-text');
+        if (r.ok) {
+          if (titleEl) titleEl.textContent = '回执已收到';
+          if (textEl) textEl.innerHTML = '感谢您的回复，<br>期待在婚礼上与您相见。';
+        } else {
+          // 网络/服务异常：仍给宾客正反馈，并引导复制发送（数据不会丢在宾客手里）
+          if (titleEl) titleEl.textContent = '回执已生成';
+          if (textEl) textEl.innerHTML = '网络似乎不太稳定，<br>请点击下方复制回执，微信发给新人。';
+          var copyLink = document.getElementById('rsvp-copy');
+          if (copyLink) copyLink.style.fontWeight = '700';
+        }
+
+        // 滚动到回执区块本身，避免成功后出现大片空白
+        var rsvpBlock = document.querySelector('.block--rsvp');
+        if (rsvpBlock) {
+          rsvpBlock.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // 同时把回执存到本地，便于新人在同一手机查看
+        try {
+          var list = JSON.parse(localStorage.getItem('wedding_rsvp') || '[]');
+          list.push({ name: name, attend: attend, count: count, bless: bless, at: Date.now() });
+          localStorage.setItem('wedding_rsvp', JSON.stringify(list));
+        } catch (err) { /* 隐私模式可能失败 */ }
+      });
     });
   }
 
   if (copyBtn) {
     copyBtn.addEventListener('click', function () {
       copyText(lastText, function (ok) {
-        copyBtn.textContent = ok ? '已 复 制 ✓' : '请长按下方文字复制';
-        copyBtn.classList.toggle('is-ok', ok);
+        copyBtn.textContent = ok ? '已复制 ✓' : '请长按下方文字复制';
         if (!ok) {
           var box = document.getElementById('rsvp-fallback');
           if (box) { box.textContent = lastText; box.hidden = false; }
         }
         setTimeout(function () {
-          copyBtn.textContent = '复 制 回 执';
-          copyBtn.classList.remove('is-ok');
+          copyBtn.textContent = '复制回执文本';
         }, 2400);
       });
     });
@@ -201,9 +265,13 @@
       form.reset();
       attend = 'yes';
       if (fieldCount) fieldCount.style.display = '';
-      Array.prototype.forEach.call(choice.querySelectorAll('.choice__btn'), function (b, i) {
-        b.classList.toggle('is-on', i === 0);
-      });
+      var submitBtn = document.getElementById('rsvp-submit');
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '提 交 回 执'; }
+      if (choice) {
+        Array.prototype.forEach.call(choice.querySelectorAll('.choice__btn'), function (b, i) {
+          b.classList.toggle('is-on', i === 0);
+        });
+      }
       document.getElementById('f-name').focus();
     });
   }
