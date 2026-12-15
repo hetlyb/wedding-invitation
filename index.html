@@ -14,8 +14,8 @@
 <!-- 樱花花瓣画布（固定定位，随视口滚动） -->
 <canvas id="petals"></canvas>
 
-<!-- 背景音乐 -->
-<audio id="bgm" loop preload="auto" src="./music.mp3"></audio>
+<!-- 背景音乐：preload=none 避免与首屏图片争抢带宽，点击封面后才加载 -->
+<audio id="bgm" loop preload="none" src="./music.mp3"></audio>
 
 <!-- 音乐开关 -->
 <button type="button" class="music-btn" id="music-btn" aria-label="背景音乐开关">
@@ -45,11 +45,26 @@
   <section class="block block--intro">
     <div class="portrait" id="portrait">
       <div class="portrait__stage">
-        <img src="./couple_1.png" alt="李宇程 ＆ 宋倩婷 婚纱照 一" class="portrait__img is-active" data-idx="0">
-        <img src="./couple_2.png" alt="李宇程 ＆ 宋倩婷 婚纱照 二" class="portrait__img" data-idx="1">
-        <img src="./couple_3.png" alt="李宇程 ＆ 宋倩婷 婚纱照 三" class="portrait__img" data-idx="2">
-        <img src="./couple_4.png" alt="李宇程 ＆ 宋倩婷 婚纱照 四" class="portrait__img" data-idx="3">
-        <img src="./couple_5.png" alt="李宇程 ＆ 宋倩婷 婚纱照 五" class="portrait__img" data-idx="4">
+        <picture class="portrait__img is-active" data-idx="0">
+          <source srcset="./couple_1.webp" type="image/webp">
+          <img src="./couple_1.png" alt="李宇程 ＆ 宋倩婷 婚纱照 一" loading="eager" decoding="async">
+        </picture>
+        <picture class="portrait__img" data-idx="1">
+          <source srcset="./couple_2.webp" type="image/webp">
+          <img src="./couple_2.png" alt="李宇程 ＆ 宋倩婷 婚纱照 二" loading="lazy" decoding="async">
+        </picture>
+        <picture class="portrait__img" data-idx="2">
+          <source srcset="./couple_3.webp" type="image/webp">
+          <img src="./couple_3.png" alt="李宇程 ＆ 宋倩婷 婚纱照 三" loading="lazy" decoding="async">
+        </picture>
+        <picture class="portrait__img" data-idx="3">
+          <source srcset="./couple_4.webp" type="image/webp">
+          <img src="./couple_4.png" alt="李宇程 ＆ 宋倩婷 婚纱照 四" loading="lazy" decoding="async">
+        </picture>
+        <picture class="portrait__img" data-idx="4">
+          <source srcset="./couple_5.webp" type="image/webp">
+          <img src="./couple_5.png" alt="李宇程 ＆ 宋倩婷 婚纱照 五" loading="lazy" decoding="async">
+        </picture>
       </div>
       <div class="portrait__dots" id="portrait-dots" role="tablist" aria-label="相片切换">
         <button type="button" class="portrait__dot is-on" data-goto="0" aria-label="第 1 张"></button>
