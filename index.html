@@ -193,14 +193,28 @@
     </div>
   </section>
 
-  <!-- 章节五：地址 -->
+  <!-- 章节五：地址 & 导航 -->
   <section class="block block--map">
     <p class="block__label">— 席 设 于 此 —</p>
-    <a class="map-card" href="https://uri.amap.com/search?keyword=阳山县金枫叶酒店" target="_blank" rel="noopener">
+
+    <div class="map-card" id="map-card" role="link" tabindex="0">
       <span class="map-card__pin">◉</span>
-      <span class="map-card__txt">阳山县金枫叶酒店 · 宴会厅</span>
-      <span class="map-card__go">导航 ›</span>
-    </a>
+      <span class="map-card__body">
+        <span class="map-card__txt" id="map-txt">阳山金枫叶酒店 · 宴会厅</span>
+        <span class="map-card__addr">工业大道193号</span>
+      </span>
+      <span class="map-card__go" id="map-go">导航 ›</span>
+    </div>
+
+    <!-- 唤起失败 / 微信内 的兜底操作 -->
+    <div class="map-fallback" id="map-fallback" hidden>
+      <p class="map-fallback__tip" id="map-fallback-tip"></p>
+      <div class="map-fallback__btns">
+        <button type="button" class="map-fallback__btn" id="map-web">网页版地图</button>
+        <button type="button" class="map-fallback__btn" id="map-copy">复制地址</button>
+      </div>
+      <p class="map-fallback__addr" id="map-addr-text">广东省清远市阳山县工业大道193号（金枫叶酒店）</p>
+    </div>
   </section>
 
   <footer class="foot">
