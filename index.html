@@ -43,8 +43,19 @@
 
   <!-- 章节一：邀请语 -->
   <section class="block block--intro">
-    <div class="portrait">
-      <img src="./couple.png" alt="李宇程 ＆ 宋倩婷" class="portrait__img">
+    <div class="portrait" id="portrait">
+      <div class="portrait__stage">
+        <img src="./couple_1.png" alt="李宇程 ＆ 宋倩婷 婚纱照 一" class="portrait__img is-active" data-idx="0">
+        <img src="./couple_2.png" alt="李宇程 ＆ 宋倩婷 婚纱照 二" class="portrait__img" data-idx="1" loading="lazy">
+        <img src="./couple_3.png" alt="李宇程 ＆ 宋倩婷 婚纱照 三" class="portrait__img" data-idx="2" loading="lazy">
+        <img src="./couple_4.png" alt="李宇程 ＆ 宋倩婷 婚纱照 四" class="portrait__img" data-idx="3" loading="lazy">
+      </div>
+      <div class="portrait__dots" id="portrait-dots" role="tablist" aria-label="相片切换">
+        <button type="button" class="portrait__dot is-on" data-goto="0" aria-label="第 1 张"></button>
+        <button type="button" class="portrait__dot" data-goto="1" aria-label="第 2 张"></button>
+        <button type="button" class="portrait__dot" data-goto="2" aria-label="第 3 张"></button>
+        <button type="button" class="portrait__dot" data-goto="3" aria-label="第 4 张"></button>
+      </div>
     </div>
     <p class="block__label">— 谨 定 于 —</p>
     <p class="block__verse">良辰已定，佳期如约。<br>
