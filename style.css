@@ -649,6 +649,20 @@ body.locked{overflow:hidden;height:100vh;}
   letter-spacing:.2em;
   color:var(--gold);
 }
+/* 新人专用入口：一个不显眼的小点，宾客不会注意到 */
+.foot__admin{
+  display:inline-block;
+  margin-top:18px;
+  width:22px;
+  height:22px;
+  line-height:20px;
+  text-align:center;
+  border-radius:50%;
+  color:var(--gold-soft);
+  font-size:16px;
+  text-decoration:none;
+  opacity:.5;
+}
 
 /* ===== 入场动画 ===== */
 .block{
