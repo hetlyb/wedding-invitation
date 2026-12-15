@@ -128,7 +128,29 @@
   <!-- 章节四：出席回执 -->
   <section class="block block--rsvp">
     <p class="block__label">— 出 席 回 执 —</p>
-    <p class="rsvp__sub">便于我们为您安排席位<br>请于 2026年12月28日 前告知</p>
+    <p class="rsvp__sub" id="rsvp-sub">便于我们为您安排席位<br>请于 2027年1月5日 前告知</p>
+
+    <!-- 已提交状态：显示原回执摘要 + 修改入口 -->
+    <div class="rsvp-saved" id="rsvp-saved" hidden>
+      <div class="rsvp-saved__head">
+        <span class="rsvp-saved__badge">已 提 交</span>
+        <span class="rsvp-saved__time" id="rsvp-saved-time"></span>
+      </div>
+      <p class="rsvp-saved__line">
+        <span class="rsvp-saved__k">称呼</span>
+        <span class="rsvp-saved__v" id="rsvp-saved-name">—</span>
+      </p>
+      <p class="rsvp-saved__line">
+        <span class="rsvp-saved__k">出席</span>
+        <span class="rsvp-saved__v" id="rsvp-saved-attend">—</span>
+      </p>
+      <p class="rsvp-saved__line" id="rsvp-saved-bless-line">
+        <span class="rsvp-saved__k">祝福</span>
+        <span class="rsvp-saved__v" id="rsvp-saved-bless">—</span>
+      </p>
+      <button type="button" class="rsvp-saved__edit" id="rsvp-edit">修 改 回 执</button>
+      <p class="rsvp__note" id="rsvp-saved-note">每台手机只能提交一次，可随时修改</p>
+    </div>
 
     <form class="rsvp" id="rsvp" autocomplete="off">
       <label class="field">
@@ -155,14 +177,15 @@
       </label>
 
       <button type="submit" class="rsvp__submit" id="rsvp-submit">提 交 回 执</button>
-      <p class="rsvp__note">提交后我们将在后台收到，谢谢您的回复</p>
+      <p class="rsvp__note" id="rsvp-note">提交后我们将在后台收到，谢谢您的回复</p>
     </form>
 
     <div class="rsvp__done" id="rsvp-done" hidden>
       <div class="rsvp__done-icon">✓</div>
       <p class="rsvp__done-title">回执已收到</p>
       <p class="rsvp__done-text">感谢您的回复，<br>期待在婚礼上与您相见。</p>
-      <button type="button" class="rsvp__again" id="rsvp-again">重新填写</button>
+      <button type="button" class="rsvp__again" id="rsvp-again">修改回执</button>
+      <p class="rsvp__note" id="rsvp-deadline-note">修改截止：2027年1月5日</p>
       <p class="rsvp__note rsvp__note--copy">
         <a href="javascript:;" id="rsvp-copy">复制回执文本</a>，也可直接微信发给新人
       </p>
