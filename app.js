@@ -610,7 +610,188 @@
     });
   }
 
-  /* ---------- 6. 双人相片轮播 ---------- */
+  /* ---------- 6. 地图导航（多级降级） ----------
+   * 背景：微信内置浏览器（X5 内核）会拦截第三方地图 App 的 URL Scheme
+   * （iosamap:// / androidamap:// / amapuri:// 等），这是微信平台策略，
+   * 无法通过改代码绕过。高德官方文档亦明确说明 callnative 在微信、QQ 内
+   * 置浏览器中可能无法成功调起。
+   *
+   * 因此采用智能分流 + 多级降级：
+   *   1. 微信内  → 直接走高德官方 HTTPS 链接（打开高德 H5，由其引导进 App）
+   *   2. 微信外  → 先试 App Scheme 唤起，1.2 秒内未切走则判定失败
+   *   3. 全部失败 → 展开兜底面板（网页版地图 / 复制地址）
+   */
+  (function initMapNav() {
+    var card = document.getElementById('map-card');
+    if (!card) return;
+
+    // 目的地：高德/腾讯均为 GCJ-02 坐标系，可直接使用
+    // 来源：腾讯地图 POI「阳山金枫叶酒店有限公司」，标注为可信
+    var DEST_LAT = 24.472385;
+    var DEST_LON = 112.627244;
+    var DEST_NAME = '阳山金枫叶酒店';
+    var DEST_ADDR = '广东省清远市阳山县工业大道193号（金枫叶酒店）';
+
+    // 高德官方 HTTPS 链接：微信内唯一可行路径（lon,lat,name）
+    var AMAP_WEB = 'https://uri.amap.com/navigation' +
+      '?to=' + DEST_LON + ',' + DEST_LAT + ',' + encodeURIComponent(DEST_NAME) +
+      '&mode=car&policy=1&src=wedding_invite&callnative=1';
+
+    // 高德标记点（仅定位、不直接导航），用于"网页版地图"兜底
+    var AMAP_MARKER = 'https://uri.amap.com/marker' +
+      '?position=' + DEST_LON + ',' + DEST_LAT +
+      '&name=' + encodeURIComponent(DEST_NAME) +
+      '&src=wedding_invite&callnative=1';
+
+    var ua = navigator.userAgent || '';
+    var isWeChat = /MicroMessenger/i.test(ua);
+    var isIOS = /iPhone|iPad|iPod/i.test(ua);
+    var isAndroid = /Android|Adr/i.test(ua);
+    var isMobile = isIOS || isAndroid || /Mobile/i.test(ua);
+
+    var fallback = document.getElementById('map-fallback');
+    var fallbackTip = document.getElementById('map-fallback-tip');
+    var addrText = document.getElementById('map-addr-text');
+    var goLabel = document.getElementById('map-go');
+
+    if (addrText) addrText.textContent = DEST_ADDR;
+
+    /* 展示兜底面板 */
+    function showFallback(tip) {
+      if (!fallback) return;
+      if (tip && fallbackTip) fallbackTip.textContent = tip;
+      fallback.hidden = false;
+    }
+
+    /* 复制地址 */
+    function copyAddr() {
+      var text = DEST_NAME + '\n' + DEST_ADDR;
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        return ok;
+      }
+      var btn = document.getElementById('map-copy');
+      function done(ok) {
+        if (!btn) return;
+        btn.textContent = ok ? '已复制 ✓' : '请长按下方地址复制';
+        setTimeout(function () { btn.textContent = '复制地址'; }, 2400);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); },
+          function () { done(fallbackCopy()); });
+      } else {
+        done(fallbackCopy());
+      }
+    }
+
+    /* 打开网页版地图 */
+    function openWebMap() {
+      window.open(isWeChat ? AMAP_WEB : AMAP_MARKER, '_blank');
+    }
+
+    /* 尝试用 App Scheme 唤起（仅在微信外使用） */
+    function tryAppScheme() {
+      var scheme;
+      if (isIOS) {
+        // iOS 高德：iosamap:// 需要 lat/lon 参数
+        scheme = 'iosamap://navi?sourceApplication=wedding_invite' +
+          '&lat=' + DEST_LAT + '&lon=' + DEST_LON +
+          '&name=' + encodeURIComponent(DEST_NAME) + '&dev=0&style=2';
+      } else {
+        // Android 高德
+        scheme = 'androidamap://navi?sourceApplication=wedding_invite' +
+          '&lat=' + DEST_LAT + '&lon=' + DEST_LON +
+          '&name=' + encodeURIComponent(DEST_NAME) + '&dev=0&style=2';
+      }
+
+      var hidden = false;
+      function onHide() { hidden = true; }
+      document.addEventListener('visibilitychange', onHide);
+      window.addEventListener('pagehide', onHide);
+      window.addEventListener('blur', onHide);
+
+      try {
+        // 用隐藏 iframe 触发，避免某些 WebView 直接报错
+        var iframe = document.createElement('iframe');
+        iframe.style.display = 'none';
+        iframe.src = scheme;
+        document.body.appendChild(iframe);
+        setTimeout(function () {
+          if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        }, 1500);
+      } catch (e) {
+        window.location.href = scheme;
+      }
+
+      // 1.2 秒后仍在当前页 → 判定唤起失败，降级
+      setTimeout(function () {
+        document.removeEventListener('visibilitychange', onHide);
+        window.removeEventListener('pagehide', onHide);
+        window.removeEventListener('blur', onHide);
+        if (!hidden && !document.hidden) {
+          window.open(AMAP_MARKER, '_blank');
+          showFallback('未能直接唤起地图 App，已为您打开网页版地图；也可复制地址后手动导航。');
+        }
+      }, 1200);
+    }
+
+    /* 主点击处理 */
+    function onNavigate() {
+      if (!isMobile) {
+        // PC 端：直接开网页版
+        window.open(AMAP_WEB, '_blank');
+        return;
+      }
+      if (isWeChat) {
+        // 微信内：Scheme 必失败，直接走高德官方 HTTPS 链接。
+        // 跳转后 1.5 秒若仍停留本页 → 说明跳转未生效 → 展开兜底面板。
+        var left = false;
+        function markLeft() { left = true; }
+        document.addEventListener('visibilitychange', markLeft);
+        window.addEventListener('pagehide', markLeft);
+        window.location.href = AMAP_WEB;
+        setTimeout(function () {
+          document.removeEventListener('visibilitychange', markLeft);
+          window.removeEventListener('pagehide', markLeft);
+          if (!left && !document.hidden) {
+            showFallback('未能自动打开地图，可点「网页版地图」，或复制地址后在手机地图中搜索。');
+          }
+        }, 1500);
+        return;
+      }
+      // 微信外：先试 App Scheme
+      tryAppScheme();
+    }
+
+    card.addEventListener('click', onNavigate);
+    card.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onNavigate();
+      }
+    });
+
+    var webBtn = document.getElementById('map-web');
+    if (webBtn) webBtn.addEventListener('click', openWebMap);
+    var copyBtn = document.getElementById('map-copy');
+    if (copyBtn) copyBtn.addEventListener('click', copyAddr);
+
+    // 微信内提前提示（不强制展开面板，保持页面整洁）
+    if (isWeChat && goLabel) goLabel.textContent = '导航 ›';
+    if (!isMobile && goLabel) goLabel.textContent = '查看地图 ›';
+  })();
+
+  /* ---------- 7. 双人相片轮播 ---------- */
   (function () {
     var stage = document.getElementById('portrait');
     if (!stage) return;
