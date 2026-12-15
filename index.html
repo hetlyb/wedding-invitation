@@ -102,7 +102,18 @@
     <p class="block__label">— 出 席 回 执 —</p>
     <p class="rsvp__sub">便于我们为您安排席位<br>请于 2026年12月28日 前告知</p>
 
-    <form class="rsvp" id="rsvp" autocomplete="off">
+    <!-- 主入口：问卷星（免登录，答复自动汇总） -->
+    <a class="rsvp__go" href="https://www.wjx.top/vm/wTtJxom.aspx" target="_blank" rel="noopener">
+      <span class="rsvp__go-main">点 此 填 写 回 执</span>
+      <span class="rsvp__go-sub">约 10 秒 · 无需注册登录</span>
+    </a>
+
+    <p class="rsvp__or"><span>或</span></p>
+
+    <!-- 备用：复制回执发微信 -->
+    <button type="button" class="rsvp__toggle" id="rsvp-toggle">复制回执，直接发给新人</button>
+
+    <form class="rsvp" id="rsvp" autocomplete="off" hidden>
       <label class="field">
         <span class="field__label">您的称呼</span>
         <input type="text" name="name" id="f-name" placeholder="如：张先生一家三口" required>
@@ -126,8 +137,8 @@
         <textarea name="bless" id="f-bless" rows="3" placeholder="写下您的祝福…"></textarea>
       </label>
 
-      <button type="submit" class="rsvp__submit">确 认 发 送</button>
-      <p class="rsvp__note">提交后请将回执发送给新人</p>
+      <button type="submit" class="rsvp__submit">生 成 回 执 文 本</button>
+      <p class="rsvp__note">生成后复制，通过微信发送给新人</p>
     </form>
 
     <div class="rsvp__done" id="rsvp-done" hidden>
