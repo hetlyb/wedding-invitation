@@ -262,4 +262,58 @@
     });
   }
 
+  /* ---------- 6. 双人相片轮播 ---------- */
+  (function () {
+    var stage = document.getElementById('portrait');
+    if (!stage) return;
+    var imgs = Array.prototype.slice.call(stage.querySelectorAll('.portrait__img'));
+    var dots = Array.prototype.slice.call(document.querySelectorAll('#portrait-dots .portrait__dot'));
+    if (imgs.length < 2) return;
+
+    var cur = 0;
+    var timer = null;
+    var INTERVAL = 4500;   // 每张停留 4.5 秒（含 1.1 秒过渡）
+
+    function show(i) {
+      i = (i + imgs.length) % imgs.length;
+      if (i === cur) return;
+      imgs[cur].classList.remove('is-active');
+      imgs[i].classList.add('is-active');
+      dots.forEach(function (d, k) { d.classList.toggle('is-on', k === i); });
+      cur = i;
+    }
+
+    function start() {
+      stop();
+      timer = setInterval(function () { show(cur + 1); }, INTERVAL);
+    }
+    function stop() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
+
+    // 圆点点击：跳转并重启计时
+    dots.forEach(function (d) {
+      d.addEventListener('click', function () {
+        var target = parseInt(d.getAttribute('data-goto'), 10) || 0;
+        show(target);
+        start();
+      });
+    });
+
+    // 页面不可见时暂停切换，节省资源
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { stop(); } else { start(); }
+    });
+
+    // 尊重"减少动态效果"偏好：只显示第 1 张
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) {
+      // 首张入场后稍等再开始轮播，避免与进场动画打架
+      setTimeout(start, 1800);
+      // 触摸设备上，用户滑动时暂停一轮，避免干扰阅读
+      stage.addEventListener('touchstart', stop, { passive: true });
+      stage.addEventListener('touchend', function () { start(); }, { passive: true });
+    }
+  })();
+
 })();
