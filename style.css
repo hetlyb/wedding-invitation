@@ -565,6 +565,17 @@ body.locked{overflow:hidden;height:100vh;}
   font-family:inherit;
   letter-spacing:.1em;
   cursor:pointer;
+  margin-bottom:14px;
+}
+/* 复制回执文本（完成卡内的小字链接） */
+.rsvp__note--copy{
+  margin-top:0;
+}
+.rsvp__note--copy a{
+  color:var(--red);
+  text-decoration:underline;
+  text-underline-offset:3px;
+  cursor:pointer;
 }
 #rsvp-fallback{
   margin-top:14px;
