@@ -114,7 +114,22 @@
   var done = document.getElementById('rsvp-done');
   var again = document.getElementById('rsvp-again');
   var copyBtn = document.getElementById('rsvp-copy');
+  var toggleBtn = document.getElementById('rsvp-toggle');
   var lastText = '';
+
+  // 主入口是问卷星；这里仅控制备用"复制回执"表单的展开/收起
+  if (toggleBtn && form) {
+    toggleBtn.addEventListener('click', function () {
+      var show = form.hidden;
+      form.hidden = !show;
+      toggleBtn.textContent = show ? '收起备用方式' : '复制回执，直接发给新人';
+      if (show) {
+        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        var nm = document.getElementById('f-name');
+        if (nm) setTimeout(function () { nm.focus(); }, 320);
+      }
+    });
+  }
 
   function copyText(text, cb) {
     // 微信内置浏览器对 clipboard API 支持不完整，降级到 execCommand
