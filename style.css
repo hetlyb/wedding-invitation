@@ -197,7 +197,7 @@ body.locked{overflow:hidden;height:100vh;}
 /* 暂停时图标变灰 */
 .music-btn:not(.is-playing){color:#b9ab9c;}
 
-/* ===== 双人相片 ===== */
+/* ===== 双人相片（轮播） ===== */
 .portrait{
   position:relative;
   width:74%;
@@ -206,7 +206,7 @@ body.locked{overflow:hidden;height:100vh;}
   padding-bottom:18px;
 }
 .portrait::after{
-  /* 底部渐隐：起点上移、过渡带拉长，让裙摆弧线自然融入米色背景 */
+  /* 底部渐隐：让裙摆弧线自然融入米色背景 */
   content:"";
   position:absolute;
   left:-12%;
@@ -220,13 +220,63 @@ body.locked{overflow:hidden;height:100vh;}
     var(--paper) 88%,
     var(--paper) 100%);
   pointer-events:none;
+  z-index:3;
+}
+/* 轮播舞台：所有图叠放在同一位置，切换时交叉淡入淡出 */
+.portrait__stage{
+  position:relative;
+  width:100%;
 }
 .portrait__img{
   display:block;
   width:100%;
   height:auto;
   filter:drop-shadow(0 14px 26px rgba(120,95,60,.13));
-  animation:fadeUp 1.2s ease both;
+  opacity:0;
+  transform:scale(1.03);
+  transition:opacity 1.1s ease, transform 1.4s ease;
+  will-change:opacity, transform;
+}
+/* 第 1 张作为占位，撑开容器高度（避免布局跳动） */
+.portrait__img[data-idx="0"]{
+  position:relative;
+  z-index:1;
+}
+/* 其余图绝对定位，叠在第 1 张之上 */
+.portrait__img:not([data-idx="0"]){
+  position:absolute;
+  top:0;
+  left:0;
+  z-index:2;
+}
+.portrait__img.is-active{
+  opacity:1;
+  transform:scale(1);
+}
+/* 底部小圆点指示器 */
+.portrait__dots{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:6px;
+  display:flex;
+  justify-content:center;
+  gap:7px;
+  z-index:4;
+}
+.portrait__dot{
+  width:5px;
+  height:5px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:rgba(180,160,130,.42);
+  cursor:pointer;
+  transition:background .4s ease, transform .4s ease;
+}
+.portrait__dot.is-on{
+  background:rgba(150,120,80,.85);
+  transform:scale(1.35);
 }
 
 /* ===== 邀请语 ===== */
