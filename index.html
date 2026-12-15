@@ -7,8 +7,20 @@
 <title>李宇程 ＆ 宋倩婷 · 婚礼邀请函</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f7f3ea'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='%239e3b32'%3E囍%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./petals.css">
 </head>
 <body>
+
+<!-- 樱花花瓣画布（固定定位，随视口滚动） -->
+<canvas id="petals"></canvas>
+
+<!-- 背景音乐 -->
+<audio id="bgm" loop preload="auto" src="./music.mp3"></audio>
+
+<!-- 音乐开关 -->
+<button type="button" class="music-btn" id="music-btn" aria-label="背景音乐开关">
+  <span class="music-btn__icon" id="music-icon">♪</span>
+</button>
 
 <!-- 封面：点击进入 -->
 <section class="cover" id="cover">
@@ -136,5 +148,6 @@
 </main>
 
 <script src="./app.js"></script>
+<script src="./petals.js"></script>
 </body>
 </html>
