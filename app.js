@@ -15,6 +15,9 @@
     window.scrollTo(0, 0);
     revealBlocks();
     startCountdown();
+    // 点击封面 = 用户手势 → 此时启动音乐与花瓣（微信/浏览器均允许）
+    startMusic();
+    if (window.__startPetals) window.__startPetals();
     setTimeout(function () {
       if (cover && cover.parentNode) cover.parentNode.removeChild(cover);
     }, 800);
@@ -200,6 +203,62 @@
         b.classList.toggle('is-on', i === 0);
       });
       document.getElementById('f-name').focus();
+    });
+  }
+
+  /* ---------- 6. 背景音乐 ---------- */
+  var bgm = document.getElementById('bgm');
+  var musicBtn = document.getElementById('music-btn');
+
+  function setMusicUI(playing) {
+    if (!musicBtn) return;
+    musicBtn.classList.toggle('is-playing', playing);
+    musicBtn.setAttribute('aria-label', playing ? '暂停背景音乐' : '播放背景音乐');
+  }
+
+  function tryPlay() {
+    if (!bgm) return;
+    // 微信/iOS 需在用户手势中调用 play()，返回 Promise 可能被拒绝
+    var p = bgm.play();
+    if (p && typeof p.catch === 'function') {
+      p.then(function () {
+        setMusicUI(true);
+      }).catch(function () {
+        // 自动播放被拦：显示按钮，等用户手动点击
+        setMusicUI(false);
+      });
+    } else {
+      setMusicUI(true);
+    }
+  }
+
+  function startMusic() {
+    if (!bgm) return;
+    if (musicBtn) musicBtn.classList.add('is-on');
+    tryPlay();
+  }
+
+  if (musicBtn) {
+    musicBtn.addEventListener('click', function () {
+      if (!bgm) return;
+      if (bgm.paused) {
+        var p = bgm.play();
+        if (p && typeof p.catch === 'function') {
+          p.then(function(){ setMusicUI(true); }).catch(function(){ setMusicUI(false); });
+        } else {
+          setMusicUI(true);
+        }
+      } else {
+        bgm.pause();
+        setMusicUI(false);
+      }
+    });
+  }
+
+  // 音频加载失败时隐藏按钮，避免出现无效控件
+  if (bgm) {
+    bgm.addEventListener('error', function () {
+      if (musicBtn) musicBtn.style.display = 'none';
     });
   }
 
