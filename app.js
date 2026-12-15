@@ -21,6 +21,8 @@
     if (window.__startPetals) window.__startPetals();
     // 等相片加载完成后再正式出声（避免与图片抢带宽）
     waitImagesThenMusic();
+    // 检查本机是否已提交过回执（决定显示表单还是「已提交」卡片）
+    if (window.__initRsvpState) window.__initRsvpState();
     setTimeout(function () {
       if (cover && cover.parentNode) cover.parentNode.removeChild(cover);
     }, 800);
@@ -130,39 +132,107 @@
     }
   })();
 
+  /* ---------- 4c. 设备标识 & 截止时间 ---------- */
+  // 「一个微信只能提交一次」：纯网页没有微信身份接口，
+  // 用本机持久化的随机设备 ID 作为身份，服务端按 device_id 去重。
+  var DEVICE_KEY = 'wedding_device_id';
+
+  function makeDeviceId() {
+    try {
+      if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+    } catch (e) { /* ignore */ }
+    // 兜底：时间戳 + 随机串
+    return 'd' + Date.now().toString(36) + '-' +
+      Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
+  }
+
+  function getDeviceId() {
+    try {
+      var id = localStorage.getItem(DEVICE_KEY);
+      if (!id) {
+        id = makeDeviceId();
+        localStorage.setItem(DEVICE_KEY, id);
+      }
+      return id;
+    } catch (e) {
+      // 隐私模式：退化为会话级 ID（关掉标签页即失效，只能保证本次会话内唯一）
+      if (!window.__wdSessionId) window.__wdSessionId = makeDeviceId();
+      return window.__wdSessionId;
+    }
+  }
+
+  var DEVICE_ID = getDeviceId();
+
+  // 修改截止：2027-01-05 23:59:59（本地时区，即婚礼前一天结束）
+  var EDIT_DEADLINE = new Date(2027, 0, 5, 23, 59, 59);
+  var EDIT_DEADLINE_STR = '2027年1月5日';
+
+  function isDeadlinePassed() {
+    return Date.now() > EDIT_DEADLINE.getTime();
+  }
+
   /**
-   * 提交回执到云数据库。
-   * 返回 Promise<{ok:boolean, msg?:string}>；失败不阻塞"复制文本"兜底。
+   * 提交/修改回执（同一设备覆盖原记录）。
+   * 返回 Promise<{ok:boolean, mode?:'created'|'updated', msg?:string, deadline?:boolean}>
    */
   function submitRsvp(data) {
     if (!cloudReady || !cloud) {
       return Promise.resolve({ ok: false, msg: 'offline' });
     }
+    if (isDeadlinePassed()) {
+      return Promise.resolve({ ok: false, deadline: true, msg: 'deadline' });
+    }
     return cloud.database
-      .from('rsvp')
-      .insert({
-        name: data.name,
-        attend: data.attend,
-        guest_count: data.count,
-        bless: data.bless || null
+      .rpc('upsert_rsvp', {
+        p_device_id: DEVICE_ID,
+        p_name: data.name,
+        p_attend: data.attend,
+        p_guest_count: parseInt(data.count, 10) || 1,
+        p_bless: data.bless || '',
+        p_deadline: '2027-01-05T23:59:59+08:00'
       })
       .then(function (res) {
         if (res && res.error) {
-          return { ok: false, msg: res.error.message || 'error' };
+          var m = res.error.message || 'error';
+          if (/deadline/i.test(m)) return { ok: false, deadline: true, msg: m };
+          return { ok: false, msg: m };
         }
-        return { ok: true };
+        var row = res && res.data;
+        if (Array.isArray(row)) row = row[0];
+        return { ok: true, mode: (row && row.mode) || 'created' };
       })
       .catch(function (err) {
-        return { ok: false, msg: (err && err.message) || 'network' };
+        var m = (err && err.message) || 'network';
+        if (/deadline/i.test(m)) return { ok: false, deadline: true, msg: m };
+        return { ok: false, msg: m };
       });
   }
 
-  /* ---------- 5. 回执提交 ---------- */
+  /**
+   * 读取本设备已提交的回执。返回 Promise<row|null>
+   */
+  function fetchMyRsvp() {
+    if (!cloudReady || !cloud) return Promise.resolve(null);
+    return cloud.database
+      .rpc('get_rsvp_by_device', { p_device_id: DEVICE_ID })
+      .then(function (res) {
+        if (res && res.error) return null;
+        var row = res && res.data;
+        if (Array.isArray(row)) row = row[0];
+        return row || null;
+      })
+      .catch(function () { return null; });
+  }
+
+  /* ---------- 5. 回执提交 / 修改 ---------- */
   var form = document.getElementById('rsvp');
   var done = document.getElementById('rsvp-done');
   var again = document.getElementById('rsvp-again');
   var copyBtn = document.getElementById('rsvp-copy');
+  var savedBox = document.getElementById('rsvp-saved');
+  var editBtn = document.getElementById('rsvp-edit');
   var lastText = '';
+  var myRsvp = null;        // 本设备已提交的回执（对象或 null）
 
   function copyText(text, cb) {
     // 微信内置浏览器对 clipboard API 支持不完整，降级到 execCommand
@@ -187,6 +257,99 @@
     }
   }
 
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function fmtTime(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
+      ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  /* 把表单填充为指定回执内容 */
+  function fillForm(row) {
+    if (!row) return;
+    document.getElementById('f-name').value = row.name || '';
+    document.getElementById('f-count').value = row.guest_count || 1;
+    document.getElementById('f-bless').value = row.bless || '';
+    attend = row.attend === 'no' ? 'no' : 'yes';
+    if (fieldCount) fieldCount.style.display = attend === 'yes' ? '' : 'none';
+    if (choice) {
+      Array.prototype.forEach.call(choice.querySelectorAll('.choice__btn'), function (b) {
+        b.classList.toggle('is-on', b.dataset.val === attend);
+      });
+    }
+  }
+
+  /* 显示「已提交」摘要卡片（隐藏表单） */
+  function showSavedCard(row) {
+    myRsvp = row;
+    if (savedBox) savedBox.hidden = false;
+    if (form) form.hidden = true;
+    if (done) done.hidden = true;
+
+    var nameEl = document.getElementById('rsvp-saved-name');
+    var attendEl = document.getElementById('rsvp-saved-attend');
+    var blessEl = document.getElementById('rsvp-saved-bless');
+    var blessLine = document.getElementById('rsvp-saved-bless-line');
+    var timeEl = document.getElementById('rsvp-saved-time');
+    var noteEl = document.getElementById('rsvp-saved-note');
+    var subEl = document.getElementById('rsvp-sub');
+
+    if (nameEl) nameEl.textContent = row.name || '—';
+    if (attendEl) {
+      attendEl.textContent = row.attend === 'no'
+        ? '抱歉缺席'
+        : ('如期赴约 · ' + (parseInt(row.guest_count, 10) || 1) + ' 人');
+    }
+    if (blessEl && blessLine) {
+      if (row.bless) { blessEl.textContent = row.bless; blessLine.hidden = false; }
+      else { blessLine.hidden = true; }
+    }
+    if (timeEl) timeEl.textContent = fmtTime(row.created_at) ? '提交于 ' + fmtTime(row.created_at) : '';
+
+    // 截止后：不能再改
+    if (isDeadlinePassed()) {
+      if (editBtn) editBtn.style.display = 'none';
+      if (noteEl) noteEl.textContent = '修改已于 ' + EDIT_DEADLINE_STR + ' 截止';
+      if (subEl) subEl.innerHTML = '回执修改已截止<br>如需变更请联系新人';
+    } else {
+      if (editBtn) editBtn.style.display = '';
+      if (noteEl) noteEl.textContent = '每台手机只能提交一次，可随时修改';
+      if (subEl) subEl.innerHTML = '便于我们为您安排席位<br>修改截止 ' + EDIT_DEADLINE_STR;
+    }
+
+    lastText =
+      '【婚礼出席回执】\n' +
+      '来宾：' + (row.name || '') + '\n' +
+      (row.attend === 'no' ? '出席：抱歉缺席' : '出席：如期赴约，共 ' + (parseInt(row.guest_count, 10) || 1) + ' 人') +
+      (row.bless ? '\n祝福：' + row.bless : '') +
+      '\n—— 李宇程 ＆ 宋倩婷 婚礼';
+  }
+
+  /* 进入编辑态：显示表单并填入原内容 */
+  function enterEdit(row) {
+    if (savedBox) savedBox.hidden = true;
+    if (done) done.hidden = true;
+    if (form) form.hidden = false;
+
+    fillForm(row || myRsvp);
+
+    var submitBtn = document.getElementById('rsvp-submit');
+    var noteEl = document.getElementById('rsvp-note');
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = row ? '保 存 修 改' : '提 交 回 执';
+    }
+    if (noteEl) {
+      noteEl.textContent = row
+        ? '将覆盖您之前的回执，修改截止 ' + EDIT_DEADLINE_STR
+        : '提交后我们将在后台收到，谢谢您的回复';
+    }
+  }
+
+  /* 提交 */
   if (form) {
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -207,38 +370,55 @@
         '\n—— 李宇程 ＆ 宋倩婷 婚礼';
 
       var submitBtn = document.getElementById('rsvp-submit');
-      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '提 交 中…'; }
+      var isEditing = !!myRsvp;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '提 交 中…';
+      }
 
       // 先提交到云端，再显示结果（失败也不阻塞，由"复制文本"兜底）
       submitRsvp({ name: name, attend: attend, count: count, bless: bless }).then(function (r) {
+        if (r.ok) {
+          // 覆盖成功：回到「已提交」卡片，展示最新内容
+          var row = myRsvp || {};
+          row.name = name;
+          row.attend = attend;
+          row.guest_count = parseInt(count, 10) || 1;
+          row.bless = bless || null;
+          if (!row.created_at) row.created_at = new Date().toISOString();
+          showSavedCard(row);
+
+          var rsvpBlock = document.querySelector('.block--rsvp');
+          if (rsvpBlock) rsvpBlock.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+
+        // 失败
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = isEditing ? '保 存 修 改' : '提 交 回 执';
+        }
+
+        if (r.deadline) {
+          // 已过截止：直接给出提示，不再展示表单
+          myRsvp = myRsvp || { name: name, attend: attend, guest_count: parseInt(count, 10) || 1, bless: bless };
+          showSavedCard(myRsvp);
+          var timeEl = document.getElementById('rsvp-saved-time');
+          if (timeEl) timeEl.textContent = '修改已于 ' + EDIT_DEADLINE_STR + ' 截止';
+          return;
+        }
+
+        // 网络/服务异常：仍给宾客正反馈，并引导复制发送
         form.hidden = true;
         done.hidden = false;
-
         var titleEl = done.querySelector('.rsvp__done-title');
         var textEl = done.querySelector('.rsvp__done-text');
-        if (r.ok) {
-          if (titleEl) titleEl.textContent = '回执已收到';
-          if (textEl) textEl.innerHTML = '感谢您的回复，<br>期待在婚礼上与您相见。';
-        } else {
-          // 网络/服务异常：仍给宾客正反馈，并引导复制发送（数据不会丢在宾客手里）
-          if (titleEl) titleEl.textContent = '回执已生成';
-          if (textEl) textEl.innerHTML = '网络似乎不太稳定，<br>请点击下方复制回执，微信发给新人。';
-          var copyLink = document.getElementById('rsvp-copy');
-          if (copyLink) copyLink.style.fontWeight = '700';
-        }
-
-        // 滚动到回执区块本身，避免成功后出现大片空白
-        var rsvpBlock = document.querySelector('.block--rsvp');
-        if (rsvpBlock) {
-          rsvpBlock.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-
-        // 同时把回执存到本地，便于新人在同一手机查看
-        try {
-          var list = JSON.parse(localStorage.getItem('wedding_rsvp') || '[]');
-          list.push({ name: name, attend: attend, count: count, bless: bless, at: Date.now() });
-          localStorage.setItem('wedding_rsvp', JSON.stringify(list));
-        } catch (err) { /* 隐私模式可能失败 */ }
+        if (titleEl) titleEl.textContent = '回执已生成';
+        if (textEl) textEl.innerHTML = '网络似乎不太稳定，<br>请点击下方复制回执，微信发给新人。';
+        var copyLink = document.getElementById('rsvp-copy');
+        if (copyLink) copyLink.style.fontWeight = '700';
+        var rsvpBlock2 = document.querySelector('.block--rsvp');
+        if (rsvpBlock2) rsvpBlock2.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     });
   }
@@ -258,22 +438,62 @@
     });
   }
 
+  /* 「修改回执」按钮（卡片上） */
+  if (editBtn) {
+    editBtn.addEventListener('click', function () {
+      if (isDeadlinePassed()) return;
+      enterEdit(myRsvp);
+      var rsvpBlock = document.querySelector('.block--rsvp');
+      if (rsvpBlock) rsvpBlock.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  /* 「修改回执」按钮（提交成功页上） */
   if (again) {
     again.addEventListener('click', function () {
-      done.hidden = true;
-      form.hidden = false;
-      form.reset();
-      attend = 'yes';
-      if (fieldCount) fieldCount.style.display = '';
-      var submitBtn = document.getElementById('rsvp-submit');
-      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '提 交 回 执'; }
-      if (choice) {
-        Array.prototype.forEach.call(choice.querySelectorAll('.choice__btn'), function (b, i) {
-          b.classList.toggle('is-on', i === 0);
-        });
+      if (isDeadlinePassed()) {
+        var note = document.getElementById('rsvp-deadline-note');
+        if (note) note.textContent = '修改已于 ' + EDIT_DEADLINE_STR + ' 截止';
+        return;
       }
-      document.getElementById('f-name').focus();
+      enterEdit(myRsvp);
     });
+  }
+
+  /* 首次进入时，检查本机是否已提交过回执 */
+  function initRsvpState() {
+    if (!form) return;
+    if (isDeadlinePassed()) {
+      // 已过截止：若本机有记录则只读展示，否则直接锁定表单
+      fetchMyRsvp().then(function (row) {
+        if (row) { showSavedCard(row); }
+        else {
+          var subEl = document.getElementById('rsvp-sub');
+          if (subEl) subEl.innerHTML = '回执提交已截止<br>如需变更请联系新人';
+          form.hidden = true;
+        }
+      });
+      return;
+    }
+
+    // 未过截止：尝试拉取本机回执 → 有则显示「已提交」卡片
+    fetchMyRsvp().then(function (row) {
+      if (row) {
+        showSavedCard(row);
+      } else {
+        // 没有历史回执 → 正常显示空表单
+        if (form) form.hidden = false;
+        if (savedBox) savedBox.hidden = true;
+      }
+    });
+  }
+
+  // 暴露给 enter() 调用（enter 可能在更早的时机触发）
+  window.__initRsvpState = initRsvpState;
+
+  // 若进场已完成（用户已点过封面 / preview 模式），立即初始化回执状态
+  if (document.body.classList.contains('is-entered') || page.classList.contains('is-in')) {
+    initRsvpState();
   }
 
   /* ---------- 6. 背景音乐 ---------- */
