@@ -46,15 +46,17 @@
     <div class="portrait" id="portrait">
       <div class="portrait__stage">
         <img src="./couple_1.png" alt="李宇程 ＆ 宋倩婷 婚纱照 一" class="portrait__img is-active" data-idx="0">
-        <img src="./couple_2.png" alt="李宇程 ＆ 宋倩婷 婚纱照 二" class="portrait__img" data-idx="1" loading="lazy">
-        <img src="./couple_3.png" alt="李宇程 ＆ 宋倩婷 婚纱照 三" class="portrait__img" data-idx="2" loading="lazy">
-        <img src="./couple_4.png" alt="李宇程 ＆ 宋倩婷 婚纱照 四" class="portrait__img" data-idx="3" loading="lazy">
+        <img src="./couple_2.png" alt="李宇程 ＆ 宋倩婷 婚纱照 二" class="portrait__img" data-idx="1">
+        <img src="./couple_3.png" alt="李宇程 ＆ 宋倩婷 婚纱照 三" class="portrait__img" data-idx="2">
+        <img src="./couple_4.png" alt="李宇程 ＆ 宋倩婷 婚纱照 四" class="portrait__img" data-idx="3">
+        <img src="./couple_5.png" alt="李宇程 ＆ 宋倩婷 婚纱照 五" class="portrait__img" data-idx="4">
       </div>
       <div class="portrait__dots" id="portrait-dots" role="tablist" aria-label="相片切换">
         <button type="button" class="portrait__dot is-on" data-goto="0" aria-label="第 1 张"></button>
         <button type="button" class="portrait__dot" data-goto="1" aria-label="第 2 张"></button>
         <button type="button" class="portrait__dot" data-goto="2" aria-label="第 3 张"></button>
         <button type="button" class="portrait__dot" data-goto="3" aria-label="第 4 张"></button>
+        <button type="button" class="portrait__dot" data-goto="4" aria-label="第 5 张"></button>
       </div>
     </div>
     <p class="block__label">— 谨 定 于 —</p>
@@ -102,18 +104,7 @@
     <p class="block__label">— 出 席 回 执 —</p>
     <p class="rsvp__sub">便于我们为您安排席位<br>请于 2026年12月28日 前告知</p>
 
-    <!-- 主入口：问卷星（免登录，答复自动汇总） -->
-    <a class="rsvp__go" href="https://www.wjx.top/vm/wTtJxom.aspx" target="_blank" rel="noopener">
-      <span class="rsvp__go-main">点 此 填 写 回 执</span>
-      <span class="rsvp__go-sub">约 10 秒 · 无需注册登录</span>
-    </a>
-
-    <p class="rsvp__or"><span>或</span></p>
-
-    <!-- 备用：复制回执发微信 -->
-    <button type="button" class="rsvp__toggle" id="rsvp-toggle">复制回执，直接发给新人</button>
-
-    <form class="rsvp" id="rsvp" autocomplete="off" hidden>
+    <form class="rsvp" id="rsvp" autocomplete="off">
       <label class="field">
         <span class="field__label">您的称呼</span>
         <input type="text" name="name" id="f-name" placeholder="如：张先生一家三口" required>
