@@ -429,6 +429,75 @@ body.locked{overflow:hidden;height:100vh;}
   margin-bottom:26px;
 }
 
+/* 已提交回执摘要卡片 */
+.rsvp-saved{
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:linear-gradient(180deg,#fffdf8 0%,#fdf7ee 100%);
+  padding:20px 18px 22px;
+  box-shadow:0 2px 14px rgba(158,59,50,.05);
+}
+.rsvp-saved__head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:16px;
+}
+.rsvp-saved__badge{
+  display:inline-block;
+  font-size:10px;
+  letter-spacing:.2em;
+  color:#fff;
+  background:var(--red);
+  border-radius:999px;
+  padding:4px 12px 4px 14px;
+}
+.rsvp-saved__time{
+  font-size:10px;
+  letter-spacing:.04em;
+  color:#a99c92;
+}
+.rsvp-saved__line{
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  font-size:13px;
+  line-height:1.8;
+  padding:9px 0;
+  border-bottom:1px dashed var(--line);
+}
+.rsvp-saved__line:last-of-type{border-bottom:none;}
+.rsvp-saved__k{
+  flex:0 0 42px;
+  font-size:11px;
+  letter-spacing:.14em;
+  color:var(--gold);
+  padding-top:2px;
+}
+.rsvp-saved__v{
+  flex:1;
+  color:var(--ink);
+  word-break:break-word;
+  white-space:pre-wrap;
+}
+.rsvp-saved__edit{
+  width:100%;
+  border:none;
+  background:var(--red);
+  color:#fff;
+  border-radius:10px;
+  padding:14px 0;
+  font-size:14px;
+  font-family:inherit;
+  letter-spacing:.22em;
+  cursor:pointer;
+  margin-top:16px;
+  transition:opacity .2s ease, transform .15s ease;
+}
+.rsvp-saved__edit:active{transform:scale(.985);opacity:.9;}
+.rsvp-saved .rsvp__note{margin-top:12px;}
+
 .field{
   display:block;
   margin-bottom:18px;
