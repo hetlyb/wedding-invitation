@@ -15,9 +15,11 @@
     window.scrollTo(0, 0);
     revealBlocks();
     startCountdown();
-    // 点击封面 = 用户手势 → 此时启动音乐与花瓣（微信/浏览器均允许）
-    startMusic();
+    // 点击封面 = 用户手势 → 此刻先静音解锁音频（抢播放许可），并启动花瓣
+    unlockMusic();
     if (window.__startPetals) window.__startPetals();
+    // 等相片加载完成后再正式出声（避免与图片抢带宽）
+    waitImagesThenMusic();
     setTimeout(function () {
       if (cover && cover.parentNode) cover.parentNode.removeChild(cover);
     }, 800);
@@ -232,10 +234,68 @@
     }
   }
 
+  // 标记：用户已进场（点击封面），有播放意愿
+  var musicWanted = false;
+
+  /**
+   * 在用户手势的同步调用栈内「静音预解锁」音频。
+   * 微信 / iOS Safari 要求 play() 必须发生在用户手势内，否则被拦截。
+   * 我们先静音播放（几乎瞬时返回），抢到播放许可；等相片加载完再取消静音。
+   */
+  function unlockMusic() {
+    if (!bgm) return;
+    bgm.muted = true;
+    var p = bgm.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(function () { /* 预解锁失败也无妨，后续仍会尝试 */ });
+    }
+  }
+
   function startMusic() {
     if (!bgm) return;
+    musicWanted = true;
     if (musicBtn) musicBtn.classList.add('is-on');
+    bgm.muted = false;   // 取消静音，正式出声
+    if (!bgm.paused && bgm.readyState >= 2) {
+      // 预解锁的播放仍在进行 → 已经在响，只需同步 UI
+      setMusicUI(true);
+      return;
+    }
     tryPlay();
+  }
+
+  /**
+   * 等待相片加载完成后再播放音乐（避免与图片抢带宽）。
+   * 策略：
+   *   1. 已全部加载 → 立即出声
+   *   2. 否则监听首张（首屏可见的那张）的 load 事件 → 加载完就出声
+   *   3. 兜底：最多等 6 秒，超时后无论是否加载完都出声
+   */
+  function waitImagesThenMusic() {
+    if (!bgm) return;
+    musicWanted = true;   // 进场即标记播放意图（否则同步 fire 时会被误判为"未想播放"）
+    var pics = Array.prototype.slice.call(document.querySelectorAll('.portrait__img > img'));
+    if (!pics.length) { startMusic(); return; }
+
+    var done = false;
+    function fire() {
+      if (done) return;
+      done = true;
+      startMusic();
+    }
+
+    // 优先级：首张（is-active 或第 1 张）加载完即出声
+    var first = pics[0];
+    var active = document.querySelector('.portrait__img.is-active > img');
+    if (active) first = active;
+
+    var allLoaded = pics.every(function (im) { return im.complete && im.naturalWidth > 0; });
+    if (allLoaded) { fire(); return; }
+
+    first.addEventListener('load', fire, { once: true });
+    first.addEventListener('error', fire, { once: true });
+    // 兜底超时
+    setTimeout(fire, 6000);
   }
 
   if (musicBtn) {
