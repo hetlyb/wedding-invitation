@@ -8,6 +8,17 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f7f3ea'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='%239e3b32'%3E囍%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./petals.css">
+
+<!-- 云服务 SDK（用于回执自动提交，CDN 加载） -->
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script>
+  // 云服务公开配置（仅含公开标识，不含任何密钥）
+  window.__CLOUD_CONFIG__ = {
+    endpoint: 'https://wedding-invitation-04316.app.workbuddy.host',
+    oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
+    publishableKey: 'wbpk_J6RYpI5a4FROc7gATN3Z7G_gIQVNnio76T4qmXIjYdGnRnq1GMGU3vb'
+  };
+</script>
 </head>
 <body>
 
@@ -143,16 +154,18 @@
         <textarea name="bless" id="f-bless" rows="3" placeholder="写下您的祝福…"></textarea>
       </label>
 
-      <button type="submit" class="rsvp__submit">生 成 回 执 文 本</button>
-      <p class="rsvp__note">生成后复制，通过微信发送给新人</p>
+      <button type="submit" class="rsvp__submit" id="rsvp-submit">提 交 回 执</button>
+      <p class="rsvp__note">提交后我们将在后台收到，谢谢您的回复</p>
     </form>
 
     <div class="rsvp__done" id="rsvp-done" hidden>
       <div class="rsvp__done-icon">✓</div>
-      <p class="rsvp__done-title">回执已生成</p>
-      <p class="rsvp__done-text">请点击下方按钮复制回执，<br>再通过微信发送给新人。</p>
-      <button type="button" class="rsvp__copy" id="rsvp-copy">复 制 回 执</button>
+      <p class="rsvp__done-title">回执已收到</p>
+      <p class="rsvp__done-text">感谢您的回复，<br>期待在婚礼上与您相见。</p>
       <button type="button" class="rsvp__again" id="rsvp-again">重新填写</button>
+      <p class="rsvp__note rsvp__note--copy">
+        <a href="javascript:;" id="rsvp-copy">复制回执文本</a>，也可直接微信发给新人
+      </p>
       <pre id="rsvp-fallback" hidden></pre>
     </div>
   </section>
