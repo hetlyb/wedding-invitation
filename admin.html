@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex,nofollow">
+<title>回执名单 · 李宇程 ＆ 宋倩婷</title>
+<link rel="stylesheet" href="./admin.css">
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script>
+  window.__CLOUD_CONFIG__ = {
+    endpoint: 'https://wedding-invitation-04316.app.workbuddy.host',
+    oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
+    publishableKey: 'wbpk_J6RYpI5a4FROc7gATN3Z7G_gIQVNnio76T4qmXIjYdGnRnq1GMGU3vb'
+  };
+</script>
+</head>
+<body>
+
+<!-- ===== 口令锁 ===== -->
+<section class="gate" id="gate">
+  <div class="gate__inner">
+    <div class="gate__orn">囍</div>
+    <p class="gate__eyebrow">WEDDING RSVP</p>
+    <h1 class="gate__title">回执名单</h1>
+    <p class="gate__sub">请输入查看口令</p>
+
+    <div class="gate__field">
+      <input type="password" id="pass" inputmode="text" autocomplete="off"
+             placeholder="查看口令" autofocus>
+    </div>
+    <button type="button" class="gate__btn" id="pass-btn">进 入</button>
+    <p class="gate__err" id="pass-err" hidden>口令不正确</p>
+  </div>
+</section>
+
+<!-- ===== 名单主体 ===== -->
+<main class="board" id="board" hidden>
+
+  <header class="board__head">
+    <h1 class="board__title">回执名单</h1>
+    <p class="board__sub">李宇程 ＆ 宋倩婷 · 2027.01.06</p>
+    <p class="board__updated" id="updated"></p>
+  </header>
+
+  <!-- 统计卡片 -->
+  <section class="stats" id="stats">
+    <div class="stat stat--main">
+      <span class="stat__num" id="st-people">–</span>
+      <span class="stat__label">预计到场人数</span>
+    </div>
+    <div class="stat">
+      <span class="stat__num" id="st-yes">–</span>
+      <span class="stat__label">家庭数 · 出席</span>
+    </div>
+    <div class="stat">
+      <span class="stat__num" id="st-no">–</span>
+      <span class="stat__label">家庭数 · 缺席</span>
+    </div>
+    <div class="stat">
+      <span class="stat__num" id="st-total">–</span>
+      <span class="stat__label">回执总数</span>
+    </div>
+  </section>
+
+  <!-- 筛选 -->
+  <div class="tabs" id="tabs">
+    <button type="button" class="tab is-on" data-filter="all">全部</button>
+    <button type="button" class="tab" data-filter="yes">出席</button>
+    <button type="button" class="tab" data-filter="no">缺席</button>
+  </div>
+
+  <!-- 列表 -->
+  <section class="list" id="list"></section>
+  <p class="empty" id="empty" hidden>还没有宾客提交回执</p>
+
+  <!-- 操作 -->
+  <div class="acts">
+    <button type="button" class="act" id="refresh">刷 新</button>
+    <button type="button" class="act act--ghost" id="export">导 出 表 格</button>
+    <button type="button" class="act act--ghost" id="logout">退 出</button>
+  </div>
+
+  <p class="board__foot">数据存于云端，仅本页可见</p>
+</main>
+
+<script src="./admin.js"></script>
+</body>
+</html>
