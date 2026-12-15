@@ -419,6 +419,77 @@ body.locked{overflow:hidden;height:100vh;}
   margin-bottom:26px;
 }
 
+/* 主入口：跳转问卷星 */
+.rsvp__go{
+  display:block;
+  box-sizing:border-box;
+  text-align:center;
+  text-decoration:none;
+  background:linear-gradient(180deg,#b8443c 0%,#a3382f 100%);
+  color:#fff;
+  border-radius:12px;
+  padding:15px 16px 13px;
+  box-shadow:0 8px 20px rgba(150,60,50,.22);
+  transition:transform .25s ease, box-shadow .25s ease;
+}
+.rsvp__go:active{
+  transform:scale(.985);
+  box-shadow:0 5px 14px rgba(150,60,50,.2);
+}
+.rsvp__go-main{
+  display:block;
+  font-size:16px;
+  letter-spacing:.18em;
+  font-weight:600;
+}
+.rsvp__go-sub{
+  display:block;
+  margin-top:5px;
+  font-size:11px;
+  letter-spacing:.08em;
+  opacity:.82;
+}
+/* 分隔 */
+.rsvp__or{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin:20px 0 14px;
+  color:var(--ink-soft);
+  font-size:11px;
+  letter-spacing:.1em;
+}
+.rsvp__or::before,
+.rsvp__or::after{
+  content:"";
+  flex:1;
+  height:1px;
+  background:var(--line);
+}
+/* 备用：展开复制回执 */
+.rsvp__toggle{
+  display:block;
+  width:100%;
+  box-sizing:border-box;
+  background:transparent;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:12px;
+  font-size:13px;
+  color:var(--ink-soft);
+  letter-spacing:.06em;
+  cursor:pointer;
+  transition:border-color .25s ease, color .25s ease;
+}
+.rsvp__toggle:active{
+  border-color:var(--gold);
+  color:var(--gold);
+}
+/* 备用表单展开后与上方按钮留出间距 */
+.rsvp:not([hidden]){
+  margin-top:20px;
+}
+
 .field{
   display:block;
   margin-bottom:18px;
